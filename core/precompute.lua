@@ -1,0 +1,78 @@
+DIRECTION_OFFSETS = {8, -8, -1, 1, 7, -7, 9, -9}
+KNIGHT_JUMPS = {15, 17. -17, -15, -10, -6, 6, -10}
+KNIGHT_MOVES = {}
+KING_MOVES = {}
+PAWN_CAPTURES_WHITE = {}
+PAWN_CAPTURES_BLACK = {}
+NUM_SQUARES_TO_EDGE = {}
+
+for file = 0, 7 do
+    for rank = 0, 7 do
+        local numNorth = 7 - rank;
+        local numSouth = rank;
+        local numWest = file
+        local numEast = 7 - file;
+        local squareIndex = rank * 8 + file
+
+        NUM_SQUARES_TO_EDGE[squareIndex] = {
+            numNorth;
+            numSouth;
+            numWest;
+            numEast;
+            math.min(numNorth, numWest);
+            math.min(numSouth, numEast);
+            math.min(numNorth, numEast);
+            math.min(numSouth, numWest);
+        }
+    end
+end
+
+for squareIndex = 0, 63 do
+    local y = math.floor(squareIndex / 8)
+    local x = squareIndex - y * 8
+
+    -- calculate the knight jumps
+    for _, direction in pairs(KNIGHT_JUMPS) do
+        local knightJumpSquare = squareIndex + direction
+        if knightJumpSquare >= 0 and knightJumpSquare < 64 then
+            local knightSquareY = knightJumpSquare / 8
+            local knightSquareX = knightJumpSquare - knightSquareY * 8
+            -- make sure knights moved a max of 2 squares on the x and y axis. (prevent wrapping around side of board)
+            
+            if math.max(math.abs(x - knightSquareX), math.abs(y - knightSquareY)) == 2 then
+                table.insert(KNIGHT_MOVES, knightJumpSquare)
+            end
+        end
+    end
+
+    for _, direction in pairs(DIRECTION_OFFSETS) do
+        local kingMoveSquare = squareIndex + direction
+        if kingMoveSquare >= 0 and kingMoveSquare < 64 then
+            local kingSquareY = kingMoveSquare / 8
+            local kingSquareX = kingMoveSquare - kingSquareY * 8
+            -- make sure knights moved a max of 2 squares on the x and y axis. (prevent wrapping around side of board)
+            
+            if math.max(math.abs(x - kingSquareX), math.abs(y - kingSquareY)) == 2 then
+                table.insert(KING_MOVES, kingMoveSquare)
+            end
+        end
+    end
+
+    -- pawn captures precompute
+    if (x > 0) then
+        if (y < 7) then
+            table.insert(PAWN_CAPTURES_WHITE, squareIndex + 7)
+        end
+        if (y > 0) then
+            table.insert(PAWN_CAPTURES_BLACK, squareIndex - 9)
+        end
+    end
+    if (x < 7) then
+        if (y < 7) then
+            table.insert(PAWN_CAPTURES_WHITE, squareIndex + 9)
+        end
+        if (y > 0) then
+            table.insert(PAWN_CAPTURES_BLACK, squareIndex - 7)
+        end
+    end
+end
