@@ -32,6 +32,7 @@ for squareIndex = 0, 63 do
     local x = squareIndex - y * 8
 
     -- calculate the knight jumps
+    local knightMoves = {}
     for _, direction in pairs(KNIGHT_JUMPS) do
         local knightJumpSquare = squareIndex + direction
         if knightJumpSquare >= 0 and knightJumpSquare < 64 then
@@ -40,11 +41,13 @@ for squareIndex = 0, 63 do
             -- make sure knights moved a max of 2 squares on the x and y axis. (prevent wrapping around side of board)
             
             if math.max(math.abs(x - knightSquareX), math.abs(y - knightSquareY)) == 2 then
-                table.insert(KNIGHT_MOVES, knightJumpSquare)
+                table.insert(knightMoves, knightJumpSquare)
             end
         end
     end
+    KNIGHT_MOVES[squareIndex] = knightMoves
 
+    local kingMoves = {}
     for _, direction in pairs(DIRECTION_OFFSETS) do
         local kingMoveSquare = squareIndex + direction
         if kingMoveSquare >= 0 and kingMoveSquare < 64 then
@@ -52,27 +55,33 @@ for squareIndex = 0, 63 do
             local kingSquareX = kingMoveSquare - kingSquareY * 8
             -- make sure knights moved a max of 2 squares on the x and y axis. (prevent wrapping around side of board)
             
-            if math.max(math.abs(x - kingSquareX), math.abs(y - kingSquareY)) == 2 then
-                table.insert(KING_MOVES, kingMoveSquare)
+            if math.max(math.abs(x - kingSquareX), math.abs(y - kingSquareY)) == 1 then
+                table.insert(kingMoves, kingMoveSquare)
             end
         end
     end
+    printTable(kingMoves)
+    KING_MOVES[squareIndex] = kingMoves
 
     -- pawn captures precompute
+    local pawnCapturesWhite = {}
+    local pawnCapturesBlack = {}
     if (x > 0) then
         if (y < 7) then
-            table.insert(PAWN_CAPTURES_WHITE, squareIndex + 7)
+            table.insert(pawnCapturesWhite, squareIndex + 7)
         end
         if (y > 0) then
-            table.insert(PAWN_CAPTURES_BLACK, squareIndex - 9)
+            table.insert(pawnCapturesBlack, squareIndex - 9)
         end
     end
     if (x < 7) then
         if (y < 7) then
-            table.insert(PAWN_CAPTURES_WHITE, squareIndex + 9)
+            table.insert(pawnCapturesWhite, squareIndex + 9)
         end
         if (y > 0) then
-            table.insert(PAWN_CAPTURES_BLACK, squareIndex - 7)
+            table.insert(pawnCapturesBlack, squareIndex - 7)
         end
     end
+    PAWN_CAPTURES_WHITE[squareIndex] = pawnCapturesBlack
+    PAWN_CAPTURES_BLACK[squareIndex] = pawnCapturesBlack
 end

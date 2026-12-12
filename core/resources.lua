@@ -1,4 +1,3 @@
--- load assets
 local resources = {
     boards = {};
     pieces = {};
@@ -29,40 +28,5 @@ for _, file in pairs(love.filesystem.getDirectoryItems("assets/pieces")) do
         };
     }
 end
---
 
-local renderer = {}
-renderer.theme = {
-    board = "glass";
-    pieces = "gameroom"
-}
-
-function renderer:drawBoard()
-    local boardImage = resources.boards[self.theme.board]
-    local scale = love.graphics.getHeight() / boardImage:getHeight()
-    love.graphics.draw(resources.boards[self.theme.board], 0, 0, 0, scale, scale)
-end
-
-function renderer:drawPieces(squares)
-    local pieceSize = love.graphics.getHeight() / 8
-    local pieceSet = resources.pieces[self.theme.pieces]
-
-    for squareIndex, piece in pairs(squares) do
-        local y = math.floor(squareIndex / 8)
-        local x = squareIndex - y * 8
-
-        local image = pieceSet[piece.color][piece.type]
-
-        if image then
-            local scale = pieceSize / image:getHeight()
-            love.graphics.draw(image, x * pieceSize, (y) * pieceSize, 0, scale, scale)
-        end
-    end
-end
-
-function renderer:draw(game)
-    self:drawBoard()
-    self:drawPieces(game.squares)
-end
-
-return renderer
+return resources

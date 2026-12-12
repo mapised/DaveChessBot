@@ -37,10 +37,14 @@ function chess:loadFen(fen)
             file = 0
             rank = rank - 1
         else
-            local pieceColor = string.match(char, "%u") and COLOR.WHITE or COLOR.BLACK
-            local pieceType = PIECE_SYMBOLS[string.lower(char)]
-            self:newPiece(rank * 8 + file, pieceType, pieceColor)
-            file = file + 1
+            if type(tonumber(char)) == "number" then
+                file = file + tonumber(char)
+            else
+                local pieceColor = string.match(char, "%u") and COLOR.WHITE or COLOR.BLACK
+                local pieceType = PIECE_SYMBOLS[string.lower(char)]
+                self:newPiece(rank * 8 + file, pieceType, pieceColor)
+                file = file + 1
+            end
         end
     end
 end
@@ -48,7 +52,7 @@ end
 -- move generation
 
 function chess:step(moves, piece, offsets) 
-    for targetSquare in offsets do
+    for _, targetSquare in pairs(offsets[piece.square]) do
         local target = self.squares[targetSquare]
         if target == nil or target.color ~= piece.color then
             table.insert(moves, targetSquare)
@@ -58,13 +62,16 @@ end
 
 function chess:slide(moves, piece, startIndex, endIndex)
     for directionIndex = startIndex, endIndex do
-        local direction = DIRECTION_OFFSETS[index]
+        local direction = DIRECTION_OFFSETS[directionIndex]
      
-        for distance = 1, #NUM_SQUARES_TO_EDGE[piece.square][directionIndex] do
+        for distance = 1, NUM_SQUARES_TO_EDGE[piece.square][directionIndex] do
             local targetSquare = piece.square + (direction * distance)
             local target = self.squares[targetSquare]
-            if target == nil or target.color ~= piece.color then
+            if target == nil then
                 table.insert(moves, targetSquare)
+            elseif target.color ~= piece.color then
+                table.insert(moves, targetSquare)
+                break
             else
                 break
             end
@@ -86,7 +93,7 @@ function chess:pawn(moves, piece)
         end
     end
 
-    for targetSquare in (white and PAWN_CAPTURES_WHITE or PAWN_CAPTURES_BLACK) do
+    for _, targetSquare in pairs(white and PAWN_CAPTURES_BLACK[piece.square] or PAWN_CAPTURES_WHITE[piece.square]) do
         local target = self.squares[targetSquare]
         if target and target.color ~= piece.color then
             table.insert(moves, targetSquare)
@@ -112,6 +119,22 @@ function chess:getMoves(piece)
     end
 
     return moves
+end
+
+function chess:getLegalMoves()
+    local legalMoves = {}
+
+    for pieceSquare, piece in pairs(self.squares) do
+        if piece.color == self.turn then
+            local moves = self:getMoves(piece)
+            -- TODO check if in check.
+            if next(moves) then
+                legalMoves[pieceSquare] = moves
+            end
+        end
+    end
+
+    return legalMoves
 end
 
 return chess
