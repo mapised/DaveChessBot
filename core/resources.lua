@@ -29,4 +29,9 @@ for _, file in pairs(love.filesystem.getDirectoryItems("assets/pieces")) do
     }
 end
 
+resources.sounds = {
+    capture = love.audio.newSource("assets/sounds/capture.mp3", 'static');
+    move = love.audio.newSource("assets/sounds/move.mp3", 'static')
+}
+
 return resources

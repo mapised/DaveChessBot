@@ -145,6 +145,7 @@ function interface:startTurn(game)
 end
 
 function interface:endTurn(game, startSquare, endSquare)
+    love.audio.play(resources.sounds.move)
     self.selection = nil
     self.legalMoves = nil
     self.dragging = false
