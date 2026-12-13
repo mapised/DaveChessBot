@@ -6,7 +6,7 @@
       "request": "launch",
       "name": "Debug",
       "program": {
-        "command": "/Applications/love.app/Contents/MacOS/love"
+        "command": "C:\\Program Files\\LOVE\\love.exe"
       },
       "args": [
         ".",
@@ -18,7 +18,7 @@
       "request": "launch",
       "name": "Release",
       "program": {
-        "command": "/Applications/love.app/Contents/MacOS/love"
+        "command": "C:\\Program Files\\LOVE\\love.exe"
       },
       "args": [
         ".",

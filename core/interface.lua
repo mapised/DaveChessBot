@@ -123,13 +123,11 @@ function interface:draw(game)
 
                     love.graphics.draw(
                         image,
-                        mouseX,
-                        mouseY,
+                        mouseX - (pieceSize / 2),
+                        mouseY - (pieceSize / 2),
                         0,
                         scale,
-                        scale,
-                        pieceSize/2,
-                        pieceSize/2
+                        scale
                     )
                 end
             end

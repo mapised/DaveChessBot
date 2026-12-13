@@ -9,14 +9,14 @@ end
 
 function love.conf(t)
     -- System & Identity
-    t.identity = "Dave Chess"  -- Name of the save directory
+    t.identity = "Lua Chess"  -- Name of the save directory
     t.version = "12.0"                  -- Target LÖVE version
     t.console = true                    -- Attach a console window (Windows only, great for debugging)
     t.accelerometerjoystick = false     -- False by default in 12.0
     t.highdpi = true
 
     -- Window Settings
-    t.window.title = "Dave Chess"  -- The window title
+    t.window.title = "Lua Chess"  -- The window title
     t.window.icon = "assets/pieces/gameroom/wn.png" -- File path to an image file to use as the window icon
     t.window.width = 600               -- Window width in pixels
     t.window.height = 600               -- Window height in pixels
@@ -27,7 +27,7 @@ function love.conf(t)
     t.window.fullscreen = false         -- Enable fullscreen mode
     t.window.fullscreentype = "desktop" -- Fullscreen type ("desktop" or "exclusive")
     t.window.vsync = 1                  -- Vertical sync (1 to enable, 0 to disable)
-    t.window.msaa = 0                   -- Number of Multi-Sample Anti-Aliasing samples
+    t.window.msaa = 4                   -- Number of Multi-Sample Anti-Aliasing samples
     t.window.displayindex = 1           -- Updated for 12.0 (Index of the monitor to show the window on)
     t.window.depth = true
 
