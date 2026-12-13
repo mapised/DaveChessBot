@@ -27,3 +27,12 @@ COLOR = {
     WHITE = 1;
     BLACK = 2;
 }
+
+function FIND(tbl, target)
+    for i = 1, #tbl do
+        if tbl[i] == target then
+            return i -- Returns the index where the value was found
+        end
+    end
+    return nil -- Returns nil if not found
+end

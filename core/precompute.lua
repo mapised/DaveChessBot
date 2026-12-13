@@ -1,5 +1,5 @@
 DIRECTION_OFFSETS = {8, -8, -1, 1, 7, -7, 9, -9}
-KNIGHT_JUMPS = {15, 17. -17, -15, -10, -6, 6, -10}
+KNIGHT_JUMPS = {15, 17, -17, -15, -10, -6, 6, 10}
 KNIGHT_MOVES = {}
 KING_MOVES = {}
 PAWN_CAPTURES_WHITE = {}
@@ -36,11 +36,11 @@ for squareIndex = 0, 63 do
     for _, direction in pairs(KNIGHT_JUMPS) do
         local knightJumpSquare = squareIndex + direction
         if knightJumpSquare >= 0 and knightJumpSquare < 64 then
-            local knightSquareY = knightJumpSquare / 8
+            local knightSquareY = math.floor(knightJumpSquare / 8)
             local knightSquareX = knightJumpSquare - knightSquareY * 8
             -- make sure knights moved a max of 2 squares on the x and y axis. (prevent wrapping around side of board)
             
-            if math.max(math.abs(x - knightSquareX), math.abs(y - knightSquareY)) == 2 then
+            if math.max(math.abs(x - knightSquareX), math.abs(y - knightSquareY)) <= 2 then
                 table.insert(knightMoves, knightJumpSquare)
             end
         end
@@ -51,16 +51,16 @@ for squareIndex = 0, 63 do
     for _, direction in pairs(DIRECTION_OFFSETS) do
         local kingMoveSquare = squareIndex + direction
         if kingMoveSquare >= 0 and kingMoveSquare < 64 then
-            local kingSquareY = kingMoveSquare / 8
+            local kingSquareY = math.floor(kingMoveSquare / 8)
             local kingSquareX = kingMoveSquare - kingSquareY * 8
             -- make sure knights moved a max of 2 squares on the x and y axis. (prevent wrapping around side of board)
             
-            if math.max(math.abs(x - kingSquareX), math.abs(y - kingSquareY)) == 1 then
+            if math.max(math.abs(x - kingSquareX), math.abs(y - kingSquareY)) <= 1 then
                 table.insert(kingMoves, kingMoveSquare)
             end
         end
     end
-    printTable(kingMoves)
+    --printTable(kingMoves)
     KING_MOVES[squareIndex] = kingMoves
 
     -- pawn captures precompute

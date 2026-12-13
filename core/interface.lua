@@ -1,10 +1,8 @@
 -- load assets
 local settings = require "core.settings"
 local resources = require "core.resources"
---
 
 local interface = {}
-interface.dragging = false
 interface.game = nil
 interface.theme = {
     board = "glass";
@@ -12,19 +10,21 @@ interface.theme = {
 }
 
 local function getHoveredSquare()
-    local mX, mY = love.mouse.getPosition()
+    local mouseX, mouseY = love.mouse.getPosition()
     local squareSize = love.graphics.getHeight() / 8
-    local rank, file = (math.floor(mX / squareSize)), (math.floor(mY / squareSize))
-    return (file * 8) + rank
+
+    local file = math.floor(mouseX / squareSize)
+    local screenRow = math.floor(mouseY / squareSize)
+    local rank = 7 - screenRow
+
+    return rank * 8 + file
 end
 
 function interface:drawBoard()
     local boardImage = resources.boards[self.theme.board]
     local scale = love.graphics.getHeight() / boardImage:getHeight()
 
-    do
-        love.graphics.draw(resources.boards[self.theme.board], 0, 0, 0, scale, scale)
-    end
+    love.graphics.draw(boardImage, 0, 0, 0, scale, scale)
 end
 
 function interface:drawPieces(squares)
@@ -32,28 +32,38 @@ function interface:drawPieces(squares)
     local pieceSet = resources.pieces[self.theme.pieces]
 
     for squareIndex, piece in pairs(squares) do
-        local y = math.floor(squareIndex / 8)
-        local x = squareIndex - y * 8
+        local rank = math.floor(squareIndex / 8)
+        local file = squareIndex - rank * 8
+        local screenRow = 7 - rank
         local image = pieceSet[piece.color][piece.type]
 
         if image then
             local scale = pieceSize / image:getHeight()
+            local isSelected = self.selection == squareIndex
 
-            if self.selection == squareIndex then
-                -- this square is being selected!
+            if isSelected then
                 love.graphics.setColor(settings.colors.selected)
-                love.graphics.rectangle("fill", x * pieceSize, y * pieceSize, pieceSize, pieceSize)
+                love.graphics.rectangle(
+                    "fill",
+                    file * pieceSize,
+                    screenRow * pieceSize,
+                    pieceSize,
+                    pieceSize
+                )
                 love.graphics.setColor(1, 1, 1, 1)
-
-                if self.dragging then
-                    goto continue
-                end
             end
 
-            love.graphics.draw(image, x * pieceSize, y * pieceSize, 0, scale, scale)
+            if not (isSelected and self.dragging) then
+                love.graphics.draw(
+                    image,
+                    file * pieceSize,
+                    screenRow * pieceSize,
+                    0,
+                    scale,
+                    scale
+                )
+            end
         end
-
-        ::continue::
     end
 end
 
@@ -61,44 +71,69 @@ function interface:draw(game)
     self:drawBoard()
     self:drawPieces(game.squares)
 
-    if self.selection then
+    if self.enabled and self.selection then
         local pieceSize = love.graphics.getHeight() / 8
         local hoveredSquare = getHoveredSquare()
+        local legalMoves = self.legalMoves[self.selection]
 
-        if self.legalMoves[self.selection] then
-            for _, targetSquare in pairs(self.legalMoves[self.selection]) do
-                local y = math.floor(targetSquare / 8)
-                local x = targetSquare - y * 8
-                love.graphics.setColor(0, 0, 0, 0.3)
-                love.graphics.circle("fill", x * pieceSize + pieceSize/2, y * pieceSize + pieceSize/2, 10)
+        if legalMoves then
+            for _, targetSquare in pairs(legalMoves) do
+                local rank = math.floor(targetSquare / 8)
+                local file = targetSquare - rank * 8
+                local screenRow = 7 - rank
+                local centerX = file * pieceSize + pieceSize / 2
+                local centerY = screenRow * pieceSize + pieceSize / 2
+
+                love.graphics.setColor(0, 0, 0, 0.2)
+
+                if game.squares[targetSquare] then
+                    love.graphics.circle("line", centerX, centerY, 30)
+                else
+                    love.graphics.circle("fill", centerX, centerY, 10)
+                end
+
                 love.graphics.setColor(1, 1, 1, 1)
             end
         end
-            
 
         if self.dragging then
-            -- draw hovered square
-            local y = math.floor(hoveredSquare / 8)
-            local x = hoveredSquare - y * 8
+            local rank = math.floor(hoveredSquare / 8)
+            local file = hoveredSquare - rank * 8
+            local screenRow = 7 - rank
+
             love.graphics.setColor(settings.colors.hovered)
             love.graphics.setLineWidth(4)
-            love.graphics.rectangle("line", x * pieceSize + 1, y * pieceSize + 1, pieceSize - 2, pieceSize - 2)
+            love.graphics.rectangle(
+                "line",
+                file * pieceSize + 1,
+                screenRow * pieceSize + 1,
+                pieceSize - 2,
+                pieceSize - 2
+            )
             love.graphics.setColor(1, 1, 1, 1)
 
-            -- draw dragged piece
             local piece = game.squares[self.selection]
             if piece then
                 local pieceSet = resources.pieces[self.theme.pieces]
                 local image = pieceSet[piece.color][piece.type]
+
                 if image then
-                    local mX, mY = love.mouse.getPosition()
+                    local mouseX, mouseY = love.mouse.getPosition()
                     local scale = pieceSize / image:getHeight()
-                    love.graphics.draw(image, mX, mY, 0, scale, scale, pieceSize, pieceSize)
+
+                    love.graphics.draw(
+                        image,
+                        mouseX,
+                        mouseY,
+                        0,
+                        scale,
+                        scale,
+                        pieceSize,
+                        pieceSize
+                    )
                 end
             end
         end
-
-        -- drag the piece to the mouse's cursor
     end
 end
 
@@ -106,22 +141,49 @@ end
 
 function interface:startTurn(game)
     self.selection = nil
+    self.dragging = false
+    self.enabled = true
     self.legalMoves = game:getLegalMoves()
 end
 
-function interface:mousePressed(game)
-    local hoveredSquare = getHoveredSquare()
+function interface:endTurn(game, startSquare, endSquare)
+    self.selection = nil
+    self.legalMoves = nil
+    self.dragging = false
+    self.enabled = false
 
-    if game.squares[hoveredSquare] then
-        self.selection = hoveredSquare
-        self.dragging = true
+    if game.squares[startSquare] then
+        game:movePiece(startSquare, endSquare)
+    else
+        -- redo
+        self:startTurn(game)
     end
 end
 
+function interface:mousePressed(game)
+    if self.enabled then
+        local hoveredSquare = getHoveredSquare()
+
+        if self.selection and not self.dragging then
+            local legalMoves = self.legalMoves[self.selection]
+
+            if legalMoves and FIND(legalMoves, hoveredSquare) then
+                self:endTurn(game, self.selection, hoveredSquare)
+                return
+            end
+        end
+
+        if game.squares[hoveredSquare] then
+            self.selection = hoveredSquare
+            self.dragging = true
+        end
+    end
+end
 
 function interface:mouseReleased(game)
-    self.dragging = false
-    love.mouse.setGrabbed(false)
+    if self.enabled then
+        self.dragging = false
+    end
 end
 
 return interface

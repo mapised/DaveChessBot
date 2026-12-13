@@ -7,7 +7,7 @@ local game = nil
 function love.load()
     game = chess.new()
     do
-        game:loadFen("r1bqkr2/pp1pn2p/2p3p1/3BQ3/2Np4/8/PPP2PPP/R3R1K1")
+        game:loadFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR")
     end
     interface:startTurn(game)
 end

@@ -1,7 +1,15 @@
 require "core.precompute"
+local interface = require "core.interface"
 
 local function fileOf(square) return square % 8 end
 local function rankOf(square) return math.floor(square / 8) end
+
+local function enemyOf(color)
+    if color == COLOR.WHITE then
+        return COLOR.BLACK
+    end
+    return COLOR.WHITE
+end
 
 local chess = {}
 chess.__index = chess
@@ -25,6 +33,38 @@ function chess:newPiece(pieceSquare, pieceType, pieceColor)
 
     self.squares[pieceSquare] = piece
     return piece
+end
+
+function chess:movePiece(startSquare, endSquare)
+    local piece = self.squares[startSquare]
+
+    piece.square = endSquare
+    self.squares[endSquare] = piece
+    self.squares[startSquare] = nil
+
+    self.turn = enemyOf(self.turn)
+    if self.turn == COLOR.BLACK then
+        local legalMoves = self:getLegalMoves()
+        local moves = {}
+
+        for fromSquare, targets in pairs(legalMoves) do
+            for _, toSquare in ipairs(targets) do
+                moves[#moves + 1] = {
+                    from = fromSquare,
+                    to = toSquare
+                }
+            end
+        end
+
+        if #moves == 0 then
+            return nil
+        end
+
+        local move = moves[math.random(#moves)]
+        self:movePiece(move.from, move.to)
+    else
+        interface:startTurn(self)
+    end
 end
 
 function chess:loadFen(fen)
@@ -54,6 +94,7 @@ end
 function chess:step(moves, piece, offsets) 
     for _, targetSquare in pairs(offsets[piece.square]) do
         local target = self.squares[targetSquare]
+
         if target == nil or target.color ~= piece.color then
             table.insert(moves, targetSquare)
         end
