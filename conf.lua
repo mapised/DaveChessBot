@@ -9,15 +9,15 @@ end
 
 function love.conf(t)
     -- System & Identity
-    t.identity = "Dave Blue"  -- Name of the save directory
+    t.identity = "Dave Chess"  -- Name of the save directory
     t.version = "12.0"                  -- Target LÖVE version
     t.console = true                    -- Attach a console window (Windows only, great for debugging)
     t.accelerometerjoystick = false     -- False by default in 12.0
     t.highdpi = true
 
     -- Window Settings
-    t.window.title = "POL Chess"  -- The window title
-    t.window.icon = nil                 -- File path to an image file to use as the window icon
+    t.window.title = "Dave Chess"  -- The window title
+    t.window.icon = "assets/pieces/gameroom/wn.png" -- File path to an image file to use as the window icon
     t.window.width = 600               -- Window width in pixels
     t.window.height = 600               -- Window height in pixels
     t.window.borderless = false         -- Remove window borders

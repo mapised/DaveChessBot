@@ -6,7 +6,7 @@ local interface = {}
 interface.game = nil
 interface.theme = {
     board = "glass";
-    pieces = "gameroom"
+    pieces = "cburnett"
 }
 
 local function getHoveredSquare()
@@ -128,8 +128,8 @@ function interface:draw(game)
                         0,
                         scale,
                         scale,
-                        pieceSize,
-                        pieceSize
+                        pieceSize/2,
+                        pieceSize/2
                     )
                 end
             end
@@ -182,6 +182,16 @@ end
 
 function interface:mouseReleased(game)
     if self.enabled then
+        if self.selection and self.dragging then
+            local hoveredSquare = getHoveredSquare()
+            local legalMoves = self.legalMoves[self.selection]
+
+            if legalMoves and FIND(legalMoves, hoveredSquare) then
+                self:endTurn(game, self.selection, hoveredSquare)
+                return
+            end
+        end
+
         self.dragging = false
     end
 end

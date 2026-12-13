@@ -43,7 +43,7 @@ function chess:movePiece(startSquare, endSquare)
     self.squares[startSquare] = nil
 
     self.turn = enemyOf(self.turn)
-    if self.turn == COLOR.BLACK then
+    if false and self.turn == COLOR.BLACK then
         local legalMoves = self:getLegalMoves()
         local moves = {}
 
