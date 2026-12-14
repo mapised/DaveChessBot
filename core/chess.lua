@@ -338,14 +338,6 @@ function chess:getMoves(piece)
         self:slide(moves, piece, 1, 8)
     elseif piece.type == PIECE.KING then
         self:step(moves, piece, KING_MOVES)
-
-        if self:canCastle(piece, CASTLE.KINGSIDE) then
-            table.insert(moves, piece.square + 2)
-        end
-
-        if self:canCastle(piece, CASTLE.QUEENSIDE) then
-            table.insert(moves, piece.square - 2)
-        end
     end
 
     return moves
@@ -381,6 +373,16 @@ function chess:getLegalMoves()
                 end
 
                 self:unmakeMove(move)
+            end
+
+            if piece.type == PIECE.KING then
+                 if self:canCastle(piece, CASTLE.KINGSIDE) then
+                    table.insert(moves, piece.square + 2)
+                end
+
+                if self:canCastle(piece, CASTLE.QUEENSIDE) then
+                    table.insert(moves, piece.square - 2)
+                end
             end
 
             if next(moves) then

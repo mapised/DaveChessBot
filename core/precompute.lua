@@ -56,7 +56,6 @@ for squareIndex = 0, 63 do
             -- make sure knights moved a max of 2 squares on the x and y axis. (prevent wrapping around side of board)
             
             if math.max(math.abs(x - kingSquareX), math.abs(y - kingSquareY)) <= 2 then
-                print("ohh yeah")
                 table.insert(kingMoves, kingMoveSquare)
             end
         end
