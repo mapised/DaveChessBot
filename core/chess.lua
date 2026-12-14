@@ -20,8 +20,36 @@ function chess.new()
     self.squares = {}
     self.history = {}
     self.turn = COLOR.WHITE
+    self.castling = {
+        [COLOR.WHITE] = {
+            [CASTLE.KINGSIDE] = true;
+            [CASTLE.QUEENSIDE] = true;
+        },
+        [COLOR.BLACK] = {
+            [CASTLE.KINGSIDE] = true;
+            [CASTLE.QUEENSIDE] = true;
+        },
+    }
 
     return self
+end
+
+function chess:clearRookCastingRight(pieceSquare, pieceColor)
+    local homeRank = pieceColor == COLOR.WHITE and 0 or 7
+
+    if pieceSquare == homeRank * 8 then
+        self.castling[pieceColor].Q = false
+    elseif pieceSquare == homeRank * 8 + 7 then
+        self.castling[pieceColor].K = false
+    end
+end
+
+function chess:findPiece(pieceType, pieceColor)
+    for _, piece in pairs(self.squares) do
+       if piece.type == pieceType and piece.color == pieceColor then
+            return piece
+       end 
+    end
 end
 
 function chess:newPiece(pieceSquare, pieceType, pieceColor)
@@ -29,43 +57,149 @@ function chess:newPiece(pieceSquare, pieceType, pieceColor)
         type = pieceType;
         color = pieceColor;
         square = pieceSquare;
-    }
+    }   
 
     self.squares[pieceSquare] = piece
     return piece
 end
 
-function chess:movePiece(startSquare, endSquare)
+function chess:makeMove(startSquare, endSquare) -- TODO make this better please ):
     local piece = self.squares[startSquare]
 
-    piece.square = endSquare
-    self.squares[endSquare] = piece
-    self.squares[startSquare] = nil
+    local isPawn = piece.type == PIECE.PAWN
+    local isCastle = piece.type == PIECE.KING
+        and math.abs(endSquare - startSquare) == 2
 
-    self.turn = enemyOf(self.turn)
-    if false and self.turn == COLOR.BLACK then
-        local legalMoves = self:getLegalMoves()
-        local moves = {}
+    local move = {
+        startSquare = startSquare;
+        endSquare = endSquare;
+        piece = piece;
+        enPassantSquare = self.enPassantSquare;
+        turn = self.turn;
+        castling = {
+            [COLOR.WHITE] = {
+                [CASTLE.KINGSIDE] = self.castling[COLOR.WHITE][CASTLE.KINGSIDE];
+                [CASTLE.QUEENSIDE] = self.castling[COLOR.WHITE][CASTLE.QUEENSIDE];
+            };
+            [COLOR.BLACK] = {
+                [CASTLE.KINGSIDE] = self.castling[COLOR.BLACK][CASTLE.KINGSIDE];
+                [CASTLE.QUEENSIDE] = self.castling[COLOR.BLACK][CASTLE.QUEENSIDE];
+            };
+        };
+    }
 
-        for fromSquare, targets in pairs(legalMoves) do
-            for _, toSquare in ipairs(targets) do
-                moves[#moves + 1] = {
-                    from = fromSquare,
-                    to = toSquare
-                }
-            end
+    -- we castle now
+    if isCastle then
+        local side = endSquare > startSquare
+            and CASTLE.KINGSIDE or CASTLE.QUEENSIDE
+
+        if self:canCastle(piece, side) then
+            local homeRank = piece.color == COLOR.WHITE and 0 or 7
+            move.rookFrom = homeRank * 8 + (side == CASTLE.KINGSIDE and 7 or 0)
+            move.rookTo = homeRank * 8 + (side == CASTLE.KINGSIDE and 5 or 3)
+            move.rook = self.squares[move.rookFrom]
+            move.castle = true
         end
-
-        if #moves == 0 then
-            return nil
-        end
-
-        local move = moves[math.random(#moves)]
-        self:movePiece(move.from, move.to)
-    else
-        interface:startTurn(self)
     end
+
+    -- captures + en passant for pawns
+    local capturedPiece = self.squares[endSquare]
+
+    if isPawn and endSquare == self.enPassantSquare and not capturedPiece then
+        capturedPiece = self.squares[endSquare - (piece.color == COLOR.WHITE and 8 or -8)]
+    end
+
+    move.capturedPiece = capturedPiece
+    self.enPassantSquare = nil
+
+    -- moving kings or rooks removing castling rights 
+    if piece.type == PIECE.KING then
+        self.castling[piece.color][CASTLE.KINGSIDE] = false
+        self.castling[piece.color][CASTLE.QUEENSIDE] = false
+    elseif piece.type == PIECE.ROOK then
+        self:clearRookCastingRight(startSquare, piece.color)
+    end
+
+    -- capturing enemy rook also removes their castling rights
+    if capturedPiece and capturedPiece.type == PIECE.ROOK then
+        self:clearRookCastingRight(capturedPiece.square, capturedPiece.color)
+    end
+
+    if isPawn then -- pawn en passant square + promotion
+        if rankOf(endSquare) == 7 or rankOf(endSquare) == 0 then
+            move.promotion = true
+        end
+
+        if math.abs(endSquare - startSquare) == 16 then
+            self.enPassantSquare = (startSquare + endSquare) / 2
+        end
+    end
+
+    do -- apply move now (hopefully didn't miss anything here)
+        if capturedPiece then
+            self.squares[capturedPiece.square] = nil
+        end
+
+        piece.square = endSquare
+        if move.promotion then
+            piece.type = PIECE.QUEEN
+        end
+
+        if move.castle then
+            self.squares[move.rookFrom] = nil
+            move.rook.square = move.rookTo
+            self.squares[move.rookTo] = move.rook
+        end
+
+        self.squares[startSquare] = nil
+        self.squares[endSquare] = piece 
+    end
+
+    self.turn = enemyOf(piece.color)
+    self.history[#self.history + 1] = move
+    --interface:startTurn(self)
+
+    return move
 end
+
+function chess:unmakeMove(move)
+    if not move then
+        return
+    end
+
+    -- move the piece back
+    local piece = move.piece
+    piece.square = move.startSquare
+    self.squares[move.endSquare] = nil
+    self.squares[move.startSquare] = piece
+
+    if move.castle then -- if we castled move our rook back too
+        self.squares[move.rookTo] = nil
+        move.rook.square = move.rookFrom
+        self.squares[move.rookFrom] = move.rook
+    end
+
+    if move.promotion then -- revert promotion lol
+        piece.type = PIECE.PAWN
+    end
+
+    -- take back any captured piece we had
+    if move.capturedPiece then
+        self.squares[move.capturedPiece.square] = move.capturedPiece
+    end
+
+    -- revert variables
+    self.turn = move.turn
+    self.enPassantSquare = move.enPassantSquare
+    self.castling = move.castling
+
+    if self.history[#self.history] == move then
+        table.remove(self.history)
+    end
+
+    return true
+end
+
 
 function chess:loadFen(fen)
     local file, rank = 0, 7
@@ -134,7 +268,7 @@ function chess:pawn(moves, piece)
         end
     end
 
-    for _, targetSquare in pairs(white and PAWN_CAPTURES_BLACK[piece.square] or PAWN_CAPTURES_WHITE[piece.square]) do
+    for _, targetSquare in pairs(white and PAWN_CAPTURES_WHITE[piece.square] or PAWN_CAPTURES_BLACK[piece.square]) do
         local target = self.squares[targetSquare]
         if target and target.color ~= piece.color then
             table.insert(moves, targetSquare)
@@ -162,15 +296,41 @@ function chess:getMoves(piece)
     return moves
 end
 
+function chess:isAttacked(attackedSquare)
+    for pieceSquare, piece in pairs(self.squares) do
+        if piece.color ~= self.turn then
+            local moves = self:getMoves(piece)
+
+            for _, targetSquare in pairs(moves) do
+                if targetSquare == attackedSquare then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
 function chess:getLegalMoves()
     local legalMoves = {}
+    local kingSquare = self:findPiece(PIECE.KING, self.turn).square
 
-    for pieceSquare, piece in pairs(self.squares) do
-        if piece.color == self.turn then
-            local moves = self:getMoves(piece)
-            -- TODO check if in check.
+    for startSquare, piece in pairs(self.squares) do
+        if piece.color == self.turn then -- this is unperformant but whatever
+            local moves = {}
+
+            for _, endSquare in pairs(self:getMoves(piece)) do
+                local move = self:makeMove(startSquare, endSquare)
+
+                if not self:isAttacked(kingSquare) then
+                    table.insert(moves, endSquare)
+                end
+
+                self:unmakeMove(move)
+            end
+
             if next(moves) then
-                legalMoves[pieceSquare] = moves
+                legalMoves[startSquare] = moves
             end
         end
     end

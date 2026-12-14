@@ -28,6 +28,11 @@ COLOR = {
     BLACK = 2;
 }
 
+CASTLE = {
+    KINGSIDE = 1;
+    QUEENSIDE = 2;
+}
+
 function FIND(tbl, target)
     for i = 1, #tbl do
         if tbl[i] == target then

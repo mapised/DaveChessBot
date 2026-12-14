@@ -82,6 +82,6 @@ for squareIndex = 0, 63 do
             table.insert(pawnCapturesBlack, squareIndex - 7)
         end
     end
-    PAWN_CAPTURES_WHITE[squareIndex] = pawnCapturesBlack
+    PAWN_CAPTURES_WHITE[squareIndex] = pawnCapturesWhite
     PAWN_CAPTURES_BLACK[squareIndex] = pawnCapturesBlack
 end

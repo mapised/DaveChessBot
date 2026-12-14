@@ -152,7 +152,7 @@ function interface:endTurn(game, startSquare, endSquare)
     self.enabled = false
 
     if game.squares[startSquare] then
-        game:movePiece(startSquare, endSquare)
+        game:makeMove(startSquare, endSquare)
     else
         -- redo
         self:startTurn(game)
