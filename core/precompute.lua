@@ -29,7 +29,7 @@ end
 
 for squareIndex = 0, 63 do
     local y = math.floor(squareIndex / 8)
-    local x = squareIndex - y * 8
+    local x = squareIndex % 8
 
     -- calculate the knight jumps
     local knightMoves = {}
@@ -37,7 +37,7 @@ for squareIndex = 0, 63 do
         local knightJumpSquare = squareIndex + direction
         if knightJumpSquare >= 0 and knightJumpSquare < 64 then
             local knightSquareY = math.floor(knightJumpSquare / 8)
-            local knightSquareX = knightJumpSquare - knightSquareY * 8
+            local knightSquareX = knightJumpSquare % 8
             -- make sure knights moved a max of 2 squares on the x and y axis. (prevent wrapping around side of board)
             
             if math.max(math.abs(x - knightSquareX), math.abs(y - knightSquareY)) <= 2 then
@@ -52,10 +52,11 @@ for squareIndex = 0, 63 do
         local kingMoveSquare = squareIndex + direction
         if kingMoveSquare >= 0 and kingMoveSquare < 64 then
             local kingSquareY = math.floor(kingMoveSquare / 8)
-            local kingSquareX = kingMoveSquare - kingSquareY * 8
+            local kingSquareX = kingMoveSquare % 8
             -- make sure knights moved a max of 2 squares on the x and y axis. (prevent wrapping around side of board)
             
-            if math.max(math.abs(x - kingSquareX), math.abs(y - kingSquareY)) <= 1 then
+            if math.max(math.abs(x - kingSquareX), math.abs(y - kingSquareY)) <= 2 then
+                print("ohh yeah")
                 table.insert(kingMoves, kingMoveSquare)
             end
         end

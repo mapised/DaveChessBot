@@ -27,7 +27,7 @@ function love.conf(t)
     t.window.fullscreen = false         -- Enable fullscreen mode
     t.window.fullscreentype = "desktop" -- Fullscreen type ("desktop" or "exclusive")
     t.window.vsync = 1                  -- Vertical sync (1 to enable, 0 to disable)
-    t.window.msaa = 4                   -- Number of Multi-Sample Anti-Aliasing samples
+    t.window.msaa = 1                   -- Number of Multi-Sample Anti-Aliasing samples
     t.window.displayindex = 1           -- Updated for 12.0 (Index of the monitor to show the window on)
     t.window.depth = true
 

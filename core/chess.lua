@@ -34,6 +34,41 @@ function chess.new()
     return self
 end
 
+function chess:canCastle(king, side)
+    local color = king.color
+    local homeRank = color == COLOR.WHITE and 0 or 7
+    local homeKingSquare = homeRank * 8 + 4
+
+    if king.square ~= homeKingSquare
+        or not self.castling[color]
+        or not self.castling[color][side] then
+        return false
+    end
+
+    local rookFile = side == CASTLE.KINGSIDE and 7 or 0
+    local rook = self.squares[homeRank * 8 + rookFile]
+    if not rook or rook.color ~= color or rook.type ~= PIECE.ROOK then
+        return false
+    end
+
+    local emptyFiles = side == CASTLE.KINGSIDE and { 5, 6 } or { 1, 2, 3 }
+    for _, file in ipairs(emptyFiles) do
+        if self.squares[homeRank * 8 + file] then
+            return false
+        end
+    end
+
+    local enemy = enemyOf(color)
+    local kingPath = side == CASTLE.KINGSIDE and { 4, 5, 6 } or { 4, 3, 2 }
+    for _, file in ipairs(kingPath) do
+        if self:isSquareAttacked(homeRank * 8 + file, enemy) then
+            return false
+        end
+    end
+
+    return true
+end
+
 function chess:clearRookCastingRight(pieceSquare, pieceColor)
     local homeRank = pieceColor == COLOR.WHITE and 0 or 7
 
@@ -63,7 +98,7 @@ function chess:newPiece(pieceSquare, pieceType, pieceColor)
     return piece
 end
 
-function chess:makeMove(startSquare, endSquare) -- TODO make this better please ):
+function chess:makeMove(startSquare, endSquare, simulation) -- TODO make this better please ):
     local piece = self.squares[startSquare]
 
     local isPawn = piece.type == PIECE.PAWN
@@ -157,7 +192,10 @@ function chess:makeMove(startSquare, endSquare) -- TODO make this better please 
 
     self.turn = enemyOf(piece.color)
     self.history[#self.history + 1] = move
-    --interface:startTurn(self)
+
+    if not simulation then
+        interface:startTurn(self)
+    end
 
     return move
 end
@@ -270,8 +308,17 @@ function chess:pawn(moves, piece)
 
     for _, targetSquare in pairs(white and PAWN_CAPTURES_WHITE[piece.square] or PAWN_CAPTURES_BLACK[piece.square]) do
         local target = self.squares[targetSquare]
+
         if target and target.color ~= piece.color then
             table.insert(moves, targetSquare)
+        elseif targetSquare == self.enPassantSquare then
+            local capturedPiece = self.squares[targetSquare - direction]
+
+            if capturedPiece
+                and capturedPiece.type == PIECE.PAWN
+                and capturedPiece.color ~= piece.color then
+                table.insert(moves, targetSquare)
+            end
         end
     end
 end
@@ -291,23 +338,30 @@ function chess:getMoves(piece)
         self:slide(moves, piece, 1, 8)
     elseif piece.type == PIECE.KING then
         self:step(moves, piece, KING_MOVES)
+
+        if self:canCastle(piece, CASTLE.KINGSIDE) then
+            table.insert(moves, piece.square + 2)
+        end
+
+        if self:canCastle(piece, CASTLE.QUEENSIDE) then
+            table.insert(moves, piece.square - 2)
+        end
     end
 
     return moves
 end
 
-function chess:isAttacked(attackedSquare)
-    for pieceSquare, piece in pairs(self.squares) do
-        if piece.color ~= self.turn then
-            local moves = self:getMoves(piece)
-
-            for _, targetSquare in pairs(moves) do
+function chess:isAttacking(attackedSquare)
+    for _, piece in pairs(self.squares) do
+        if piece.color == self.turn then
+            for _, targetSquare in pairs(self:getMoves(piece)) do
                 if targetSquare == attackedSquare then
                     return true
                 end
             end
         end
     end
+
     return false
 end
 
@@ -320,9 +374,9 @@ function chess:getLegalMoves()
             local moves = {}
 
             for _, endSquare in pairs(self:getMoves(piece)) do
-                local move = self:makeMove(startSquare, endSquare)
+                local move = self:makeMove(startSquare, endSquare, true)
 
-                if not self:isAttacked(kingSquare) then
+                if not self:isAttacking(piece.type == PIECE.KING and endSquare or kingSquare) then
                     table.insert(moves, endSquare)
                 end
 
