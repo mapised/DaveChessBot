@@ -34,7 +34,7 @@ function chess.new()
     return self
 end
 
-function chess:canCastle(king, side)
+function chess:canCastle(king, side) -- really long code
     local color = king.color
     local homeRank = color == COLOR.WHITE and 0 or 7
     local homeKingSquare = homeRank * 8 + 4
@@ -61,7 +61,7 @@ function chess:canCastle(king, side)
     local enemy = enemyOf(color)
     local kingPath = side == CASTLE.KINGSIDE and { 4, 5, 6 } or { 4, 3, 2 }
     for _, file in ipairs(kingPath) do
-        if self:isSquareAttacked(homeRank * 8 + file, enemy) then
+        if self:isAttacking(enemy, homeRank * 8 + file) then
             return false
         end
     end
@@ -351,9 +351,9 @@ function chess:getMoves(piece)
     return moves
 end
 
-function chess:isAttacking(attackedSquare)
+function chess:isAttacking(color, attackedSquare)
     for _, piece in pairs(self.squares) do
-        if piece.color == self.turn then
+        if piece.color == color then
             for _, targetSquare in pairs(self:getMoves(piece)) do
                 if targetSquare == attackedSquare then
                     return true
@@ -376,7 +376,7 @@ function chess:getLegalMoves()
             for _, endSquare in pairs(self:getMoves(piece)) do
                 local move = self:makeMove(startSquare, endSquare, true)
 
-                if not self:isAttacking(piece.type == PIECE.KING and endSquare or kingSquare) then
+                if not self:isAttacking(self.turn, piece.type == PIECE.KING and endSquare or kingSquare) then
                     table.insert(moves, endSquare)
                 end
 
