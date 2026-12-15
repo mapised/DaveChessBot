@@ -62,9 +62,9 @@ function chess:clearRookCastingRight(pieceSquare, pieceColor)
     local homeRank = pieceColor == COLOR.WHITE and 0 or 7
 
     if pieceSquare == homeRank * 8 then
-        self.castling[pieceColor].Q = false
+        self.castling[pieceColor][CASTLE.QUEENSIDE] = false
     elseif pieceSquare == homeRank * 8 + 7 then
-        self.castling[pieceColor].K = false
+        self.castling[pieceColor][CASTLE.KINGSIDE] = false
     end
 end
 
