@@ -1,15 +1,6 @@
 require "core.precompute"
+local engine = require "core.engine"
 local interface = require "core.interface"
-
-local function fileOf(square) return square % 8 end
-local function rankOf(square) return math.floor(square / 8) end
-
-local function enemyOf(color)
-    if color == COLOR.WHITE then
-        return COLOR.BLACK
-    end
-    return COLOR.WHITE
-end
 
 local chess = {}
 chess.__index = chess
@@ -193,8 +184,16 @@ function chess:makeMove(startSquare, endSquare, simulation) -- TODO make this be
     self.turn = enemyOf(piece.color)
     self.history[#self.history + 1] = move
 
+    -- temporary this should be moved outside of the chess logic function :/
     if not simulation then
-        interface:startTurn(self)
+        if self.turn == COLOR.WHITE then
+            interface:startTurn(self)
+        else
+            local startSquare, endSquare = engine:search(self, 4) -- look 4 moves ahead
+            if startSquare and endSquare then
+                self:makeMove(startSquare, endSquare)
+            end
+        end
     end
 
     return move

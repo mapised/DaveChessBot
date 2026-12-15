@@ -11,7 +11,7 @@ function love.conf(t)
     -- System & Identity
     t.identity = "Lua Chess"  -- Name of the save directory
     t.version = "12.0"                  -- Target LÖVE version
-    t.console = true                    -- Attach a console window (Windows only, great for debugging)
+    t.console = false                    -- Attach a console window (Windows only, great for debugging)
     t.accelerometerjoystick = false     -- False by default in 12.0
     t.highdpi = true
 
