@@ -1,15 +1,13 @@
 local pst = require "core.pst"
 
-local engine = {}
-
 local function pstSquare(square, color)
     if color == COLOR.WHITE then
-        return square
+        return square + 1
     end
 
     local file = square % 8
     local rank = math.floor(square / 8)
-    return (7 - rank) * 8 + file
+    return (7 - rank) * 8 + file + 1
 end
 
 local function evaluate(game)
@@ -17,7 +15,7 @@ local function evaluate(game)
 
     for _, piece in pairs(game.squares) do
         local square = pstSquare(piece.square, piece.color)
-        local value = (PIECE_VALUE[piece.type] or 0) + (pst[piece.type][square] or 0)
+        local value = PIECE_VALUE[piece.type] + pst[piece.type][square]
 
         if piece.color == game.turn then
             score = score + value
@@ -44,6 +42,7 @@ local function negamax(game, depth, alpha, beta, ply)
             -- i saw this on a blog
             -- basically if all moves end in a checkmate we just want to delay it as much as possible
         else
+            -- stalemate, perfectly equal score
             return 0
         end
     end
@@ -51,7 +50,7 @@ local function negamax(game, depth, alpha, beta, ply)
     local bestScore = -math.huge
 
     for startSquare, moves in pairs(game:getLegalMoves()) do
-        for _, endSquare in pairs(moves) do
+        for _, endSquare in ipairs(moves) do
             local move = game:makeMove(startSquare, endSquare, true)
             local score = -negamax(game, depth - 1, -beta, -alpha, ply + 1)
             game:unmakeMove(move)
@@ -62,8 +61,8 @@ local function negamax(game, depth, alpha, beta, ply)
             if score > alpha then
                 alpha = score
             end
-            if alpha >- beta then
-                break
+            if alpha >= beta then
+                return bestScore
             end
         end
     end
@@ -77,7 +76,7 @@ return function(game, depth)
     local alpha, beta = -math.huge, math.huge
 
     for startSquare, moves in pairs(game:getLegalMoves()) do
-        for _, endSquare in pairs(moves) do
+        for _, endSquare in ipairs(moves) do
             -- we make moves on the board, score them based on
             -- a hand-made evaluator and then unmake it.
             local move = game:makeMove(startSquare, endSquare, true)
