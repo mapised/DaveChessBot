@@ -1,7 +1,24 @@
 require "core.precompute"
+local resources = require "core.resources"
 
 local chess = {}
 chess.__index = chess
+
+local function fileOf(square) 
+    return square % 8 
+end
+
+local function rankOf(square) 
+    return math.floor(square / 8)
+end
+
+local function enemyOf(color)
+    if color == COLOR.WHITE then
+        return COLOR.BLACK
+    end
+    return COLOR.WHITE
+end
+
 
 function chess.new()
     local self = setmetatable({}, chess)
@@ -181,6 +198,15 @@ function chess:makeMove(startSquare, endSquare, simulation) -- TODO make this be
 
     self.turn = enemyOf(piece.color)
     self.history[#self.history + 1] = move
+
+    -- yay sounds
+    if not simulation then
+        if capturedPiece then
+            love.audio.play(resources.sounds.capture)
+        else
+            love.audio.play(resources.sounds.move)
+        end
+    end
 
     return move
 end

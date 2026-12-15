@@ -1,4 +1,21 @@
+local PIECE_VALUE = {
+    [PIECE.PAWN] = 100,
+    [PIECE.KNIGHT] = 320,
+    [PIECE.BISHOP] = 330,
+    [PIECE.ROOK] = 500,
+    [PIECE.QUEEN] = 900,
+    [PIECE.KING] = 0,
+} 
+
+local MATE = 100000
 local pst = require "core.pst"
+
+local function enemyOf(color)
+    if color == COLOR.WHITE then
+        return COLOR.BLACK
+    end
+    return COLOR.WHITE
+end
 
 local function pstSquare(square, color)
     if color == COLOR.WHITE then

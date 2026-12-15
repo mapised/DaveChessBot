@@ -1,3 +1,4 @@
+-- thanks seb lague
 DIRECTION_OFFSETS = {8, -8, -1, 1, 7, -7, 9, -9}
 KNIGHT_JUMPS = {15, 17, -17, -15, -10, -6, 6, 10}
 KNIGHT_MOVES = {}

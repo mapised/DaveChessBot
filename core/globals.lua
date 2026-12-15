@@ -33,17 +33,7 @@ CASTLE = {
     QUEENSIDE = 2;
 }
 
-PIECE_VALUE = {
-    [PIECE.PAWN] = 100,
-    [PIECE.KNIGHT] = 320,
-    [PIECE.BISHOP] = 330,
-    [PIECE.ROOK] = 500,
-    [PIECE.QUEEN] = 900,
-    [PIECE.KING] = 0,
-} 
-
-MATE = 100000
-
+-- table find function
 function FIND(tbl, target)
     for i = 1, #tbl do
         if tbl[i] == target then
@@ -51,19 +41,4 @@ function FIND(tbl, target)
         end
     end
     return nil -- Returns nil if not found
-end
-
-function fileOf(square) 
-    return square % 8 
-end
-
-function rankOf(square) 
-    return math.floor(square / 8)
-end
-
-function enemyOf(color)
-    if color == COLOR.WHITE then
-        return COLOR.BLACK
-    end
-    return COLOR.WHITE
 end
