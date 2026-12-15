@@ -46,13 +46,9 @@ end
 
 
 local function negamax(game, depth, alpha, beta, ply)
-    if depth == 0 then
-        return evaluate(game)
-    end
+    local legalMoves = game:getLegalMoves()
 
-    local moves = game:getLegalMoves()
-
-    if not next(moves) then -- we ran out of moves on this turn?
+    if not next(legalMoves) then -- we ran out of moves on this turn?
         local kingSquare = game:findPiece(PIECE.KING, game.turn)
         if game:isAttacking(enemyOf(game.turn), kingSquare) then
             return -MATE + ply -- the ply is just the number of moves.
@@ -64,9 +60,13 @@ local function negamax(game, depth, alpha, beta, ply)
         end
     end
 
+    if depth == 0 then
+        return evaluate(game)
+    end
+
     local bestScore = -math.huge
 
-    for startSquare, moves in pairs(game:getLegalMoves()) do
+    for startSquare, moves in pairs(legalMoves) do
         for _, endSquare in ipairs(moves) do
             local move = game:makeMove(startSquare, endSquare, true)
             local score = -negamax(game, depth - 1, -beta, -alpha, ply + 1)

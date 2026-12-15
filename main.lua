@@ -38,7 +38,7 @@ function love.update()
 
         if searchPending then
             searchPending = false
-            local startSquare, endSquare = search(game, 5)
+            local startSquare, endSquare = search(game, 4)
             if startSquare and endSquare then
                 game:makeMove(startSquare, endSquare)
             end
