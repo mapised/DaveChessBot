@@ -398,7 +398,7 @@ function chess:getLegalMoves()
             end
 
             if piece.type == PIECE.KING then
-                 if self:canCastle(piece, CASTLE.KINGSIDE) then
+                if self:canCastle(piece, CASTLE.KINGSIDE) then
                     table.insert(moves, piece.square + 2)
                 end
 
@@ -412,7 +412,6 @@ function chess:getLegalMoves()
             end
         end
     end
-
     return legalMoves
 end
 
