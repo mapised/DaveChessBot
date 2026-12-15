@@ -1,6 +1,4 @@
 require "core.precompute"
-local engine = require "core.engine"
-local interface = require "core.interface"
 
 local chess = {}
 chess.__index = chess
@@ -42,7 +40,7 @@ function chess:canCastle(king, side) -- really long code
         return false
     end
 
-    local emptyFiles = side == CASTLE.KINGSIDE and { 5, 6 } or { 1, 2, 3 }
+    local emptyFiles = side == CASTLE.KINGSIDE and {5, 6} or {1, 2, 3}
     for _, file in ipairs(emptyFiles) do
         if self.squares[homeRank * 8 + file] then
             return false
@@ -50,7 +48,7 @@ function chess:canCastle(king, side) -- really long code
     end
 
     local enemy = enemyOf(color)
-    local kingPath = side == CASTLE.KINGSIDE and { 4, 5, 6 } or { 4, 3, 2 }
+    local kingPath = side == CASTLE.KINGSIDE and {4, 5, 6} or {4, 3, 2}
     for _, file in ipairs(kingPath) do
         if self:isAttacking(enemy, homeRank * 8 + file) then
             return false
@@ -184,18 +182,6 @@ function chess:makeMove(startSquare, endSquare, simulation) -- TODO make this be
     self.turn = enemyOf(piece.color)
     self.history[#self.history + 1] = move
 
-    -- temporary this should be moved outside of the chess logic function :/
-    if not simulation then
-        if self.turn == COLOR.WHITE then
-            interface:startTurn(self)
-        else
-            local startSquare, endSquare = engine:search(self, 4) -- look 4 moves ahead
-            if startSquare and endSquare then
-                self:makeMove(startSquare, endSquare)
-            end
-        end
-    end
-
     return move
 end
 
@@ -263,7 +249,7 @@ end
 -- move generation
 
 function chess:step(moves, piece, offsets) 
-    for _, targetSquare in pairs(offsets[piece.square]) do
+    for _, targetSquare in ipairs(offsets[piece.square]) do
         local target = self.squares[targetSquare]
 
         if target == nil or target.color ~= piece.color then
@@ -305,7 +291,7 @@ function chess:pawn(moves, piece)
         end
     end
 
-    for _, targetSquare in pairs(white and PAWN_CAPTURES_WHITE[piece.square] or PAWN_CAPTURES_BLACK[piece.square]) do
+    for _, targetSquare in ipairs(white and PAWN_CAPTURES_WHITE[piece.square] or PAWN_CAPTURES_BLACK[piece.square]) do
         local target = self.squares[targetSquare]
 
         if target and target.color ~= piece.color then
@@ -341,17 +327,54 @@ function chess:getMoves(piece)
 
     return moves
 end
-
 function chess:isAttacking(color, attackedSquare)
-    for _, piece in pairs(self.squares) do
+    for pieceSquare, piece in pairs(self.squares) do
         if piece.color == color then
-            for _, targetSquare in pairs(self:getMoves(piece)) do
-                if targetSquare == attackedSquare then
-                    return true
+            if piece.type == PIECE.PAWN then
+                local white = (color == COLOR.WHITE)
+
+                for _, square in ipairs(white and PAWN_CAPTURES_WHITE[piece.square] or PAWN_CAPTURES_BLACK[piece.square]) do
+                    if square == attackedSquare then
+                        return true
+                    end
+                end
+            elseif piece.type == PIECE.KNIGHT or piece.type == PIECE.KING then
+                for _, square in ipairs(piece.type == PIECE.KNIGHT and KNIGHT_MOVES[pieceSquare] or KING_MOVES[pieceSquare]) do
+                    if square == attackedSquare then
+                        return true
+                    end
+                end
+            else
+                local startIndex, endIndex
+
+                if piece.type == PIECE.ROOK then
+                    startIndex, endIndex = 1, 4
+                elseif piece.type == PIECE.BISHOP then
+                    startIndex, endIndex = 5, 8
+                else
+                    startIndex, endIndex = 1, 8
+                end
+
+                for directionIndex = startIndex, endIndex do
+                    local direction = DIRECTION_OFFSETS[directionIndex]
+
+                    for distance = 1, NUM_SQUARES_TO_EDGE[pieceSquare][directionIndex] do
+                        local square = pieceSquare + (direction * distance)
+
+                        if square == attackedSquare then
+                            return true
+                        end
+
+                        if self.squares[square] then
+                            break
+                        end
+
+                    end
                 end
             end
         end
     end
+
 
     return false
 end
@@ -364,7 +387,7 @@ function chess:getLegalMoves()
         if piece.color == self.turn then -- this is unperformant but whatever
             local moves = {}
 
-            for _, endSquare in pairs(self:getMoves(piece)) do
+            for _, endSquare in ipairs(self:getMoves(piece)) do
                 local move = self:makeMove(startSquare, endSquare, true)
 
                 if not self:isAttacking(self.turn, piece.type == PIECE.KING and endSquare or kingSquare) then

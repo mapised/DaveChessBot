@@ -1,8 +1,10 @@
 local globals = require "core.globals"
 local chess = require "core.chess"
+local engine = require "core.engine"
 local interface = require "core.interface"
 
 local game = nil
+local turn = COLOR.WHITE
 
 function love.load()
     game = chess.new()
@@ -16,6 +18,22 @@ function love.draw()
     if game then
         interface:draw(game)
     end
+end
+
+function love.update()
+    if game and turn ~= game.turn then
+        turn = game.turn
+        
+        if game.turn == COLOR.WHITE then
+            interface:startTurn(game)
+        else
+            local startSquare, endSquare = engine:search(game, 4) -- look 4 moves ahead
+            if startSquare and endSquare then
+                game:makeMove(startSquare, endSquare)
+            end
+        end
+    end
+    
 end
 
 function love.mousepressed()
