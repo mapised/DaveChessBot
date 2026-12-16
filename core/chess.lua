@@ -19,7 +19,6 @@ function chess.new()
     local self = setmetatable({}, chess)
 
     self.squares = {}
-    self.history = {}
     self.turn = COLOR.WHITE
     self.castling = {
         [COLOR.WHITE] = {
@@ -192,7 +191,6 @@ function chess:makeMove(startSquare, endSquare, simulation) -- TODO make this be
     end
 
     self.turn = enemyOf(piece.color)
-    self.history[#self.history + 1] = move
 
     -- yay sounds
     if not simulation then
@@ -236,10 +234,6 @@ function chess:unmakeMove(move)
     self.turn = move.turn
     self.enPassantSquare = move.enPassantSquare
     self.castling = move.castling
-
-    if self.history[#self.history] == move then
-        table.remove(self.history)
-    end
 
     return true
 end
