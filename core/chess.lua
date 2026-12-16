@@ -195,9 +195,9 @@ function chess:makeMove(startSquare, endSquare, simulation) -- TODO make this be
     -- yay sounds
     if not simulation then
         if capturedPiece then
-            love.audio.play(resources.sounds.capture)
+            resources.sounds.capture:clone():play()
         else
-            love.audio.play(resources.sounds.move)
+            resources.sounds.move:clone():play()
         end
     end
 
