@@ -7,8 +7,19 @@ local PIECE_VALUE = {
     [PIECE.KING] = 0,
 } 
 
+-- used to determine game phase (opening, middle, end)
+-- credit: https://talkchess.com/viewtopic.php?t=77546
+local PHASE_WEIGHT = {
+    [PIECE.PAWN] = 0,
+    [PIECE.KNIGHT] = 1,
+    [PIECE.BISHOP] = 1,
+    [PIECE.ROOK] = 2,
+    [PIECE.QUEEN] = 4,
+    [PIECE.KING] = 0,
+}
+
 local MATE = 100000
-local pst = require "core.pst"
+local OPENING_VALUES, MIDDLEGAME_VALUES, ENDGAME_VALUES = unpack(require "core.pst")
 
 local function enemyOf(color)
     if color == COLOR.WHITE then
@@ -25,6 +36,54 @@ local function pstSquare(square, color)
     local file = square % 8
     local rank = math.floor(square / 8)
     return (7 - rank) * 8 + file + 1
+end
+
+-- credit: https://talkchess.com/viewtopic.php?t=77546
+local function getGamePhase(game)
+    local phase = 0
+
+    for _, piece in pairs(game.squares) do
+        phase = phase + PHASE_WEIGHT[piece.type]
+    end
+
+    return phase
+end
+
+local function clamp(value, min, max)
+    if value < min then return min end
+    if value > max then return max end
+    return value
+end
+
+local function GetPositionBonus(piece, openingWeight, middlegameWeight, endgameWeight)
+    local square = pstSquare(piece.square, piece.color)
+    local pieceType = piece.type
+
+    local blend = OPENING_VALUES[pieceType][square] * openingWeight
+        + MIDDLEGAME_VALUES[pieceType][square] * middlegameWeight
+        + ENDGAME_VALUES[pieceType][square] * endgameWeight
+
+    return math.floor(blend / 8)
+end
+
+local function evaluate(game)
+    local phase = getGamePhase(game)
+    local openingWeight = clamp(phase - 16, 0, 8)
+    local endgameWeight = clamp(12 - phase, 0, 8)
+    local middlegameWeight = 8 - openingWeight - endgameWeight
+    local score = 0
+
+    for _, piece in pairs(game.squares) do
+        local value = PIECE_VALUE[piece.type] + GetPositionBonus(piece, openingWeight, middlegameWeight, endgameWeight)
+
+        if piece.color == game.turn then
+            score = score + value
+        else
+            score = score - value
+        end
+    end
+
+    return score
 end
 
 -- order legal moves so that moves involving captures come first
@@ -52,23 +111,6 @@ local function orderMoves(game, moves)
     end)
 
     return list
-end
-
-local function evaluate(game)
-    local score = 0
-
-    for _, piece in pairs(game.squares) do
-        local square = pstSquare(piece.square, piece.color)
-        local value = PIECE_VALUE[piece.type] + pst[piece.type][square]
-
-        if piece.color == game.turn then
-            score = score + value
-        else
-            score = score - value
-        end
-    end
-
-    return score
 end
 
 
