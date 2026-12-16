@@ -27,6 +27,33 @@ local function pstSquare(square, color)
     return (7 - rank) * 8 + file + 1
 end
 
+-- order legal moves so that moves involving captures come first
+local function orderMoves(game, moves)
+    local list = {}
+
+    for startSquare, moves in pairs(moves) do
+        local piece = game.squares[startSquare]
+        for _, endSquare in ipairs(moves) do
+            local capturedPiece = game.squares[endSquare]
+
+            if capturedPiece then
+                -- higher priority
+                -- i honestly dont know if this is the correct way to do this
+                local score = 1000000 + PIECE_VALUE[capturedPiece.type] * 10 - PIECE_VALUE[piece.type]
+                table.insert(list, {startSquare, endSquare, score}) 
+            else
+                table.insert(list, {startSquare, endSquare, 0})
+            end
+        end
+    end
+    
+    table.sort(list, function(a, b)
+        return a[3] > b[3] 
+    end)
+
+    return list
+end
+
 local function evaluate(game)
     local score = 0
 
@@ -46,7 +73,7 @@ end
 
 
 local function negamax(game, depth, alpha, beta, ply)
-    local legalMoves = game:getLegalMoves()
+    local legalMoves = orderMoves(game, game:getLegalMoves())
 
     if not next(legalMoves) then -- we ran out of moves on this turn?
         local kingSquare = game:findPiece(PIECE.KING, game.turn)
@@ -66,8 +93,10 @@ local function negamax(game, depth, alpha, beta, ply)
 
     local bestScore = -math.huge
 
-    for startSquare, moves in pairs(legalMoves) do
-        for _, endSquare in ipairs(moves) do
+    for _, m in pairs(legalMoves) do
+        local startSquare, endSquare = unpack(m)
+
+        do
             local move = game:makeMove(startSquare, endSquare, true)
             local score = -negamax(game, depth - 1, -beta, -alpha, ply + 1)
             game:unmakeMove(move)
@@ -79,8 +108,8 @@ local function negamax(game, depth, alpha, beta, ply)
                 alpha = score
             end
             if alpha >= beta then
-                return bestScore
-            end
+                break
+            end 
         end
     end
 
@@ -92,10 +121,11 @@ return function(game, depth)
     local bestScore = -math.huge
     local alpha, beta = -math.huge, math.huge
 
-    for startSquare, moves in pairs(game:getLegalMoves()) do
-        for _, endSquare in ipairs(moves) do
-            -- we make moves on the board, score them based on
-            -- a hand-made evaluator and then unmake it.
+    for _, m in pairs(orderMoves(game, game:getLegalMoves())) do
+        local startSquare, endSquare = unpack(m)
+        
+        do
+            -- we make moves on the board, score them based on a hand-made evaluator and then unmake it.
             local move = game:makeMove(startSquare, endSquare, true)
             local score = -negamax(game, depth - 1, -beta, -alpha, 1)
             game:unmakeMove(move)
@@ -107,7 +137,7 @@ return function(game, depth)
 
             if score > alpha then
                 alpha = score
-            end
+            end 
         end
     end
 

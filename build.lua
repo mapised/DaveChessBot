@@ -1,13 +1,11 @@
--- using love-build to build love-build, nice
 return {
-  name = 'love-build',
+  name = 'lua-chess',
   version = '1.0',
   love = '12.0',
-  icon = 'resources/love-hammer.png',
-  identifier = 'com.love.build',
+  icon = 'assets/pieces/gameroom/wn.png',
+  identifier = 'com.lua.chess',
   ignore = {
-    'dist', 'example-project', 'src',
-    'love12', 'love12.zip', 'love-macos', -- github workflow
+    '.vscode', 'README.md', '.gitignore', '.luarc.json' -- github workflow
   },
   platforms = {'windows', 'macos', 'linux'}
 }

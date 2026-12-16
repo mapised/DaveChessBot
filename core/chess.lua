@@ -4,10 +4,6 @@ local resources = require "core.resources"
 local chess = {}
 chess.__index = chess
 
-local function fileOf(square) 
-    return square % 8 
-end
-
 local function rankOf(square) 
     return math.floor(square / 8)
 end
@@ -18,7 +14,6 @@ local function enemyOf(color)
     end
     return COLOR.WHITE
 end
-
 
 function chess.new()
     local self = setmetatable({}, chess)
