@@ -115,10 +115,6 @@ end
 
 
 local function negamax(game, depth, alpha, beta, ply)
-    if depth == 0 then
-        return evaluate(game)
-    end
-
     local legalMoves = orderMoves(game, game:getLegalMoves())
 
     if not next(legalMoves) then -- we ran out of moves on this turn?
@@ -134,6 +130,10 @@ local function negamax(game, depth, alpha, beta, ply)
     end
 
     local bestScore = -math.huge
+
+    if depth == 0 then
+        return evaluate(game)
+    end
 
     for _, m in pairs(legalMoves) do
         local startSquare, endSquare = unpack(m)
